@@ -1,5 +1,5 @@
 # Makefile du TP5 IDM
-# make           : compile les 8 programmes dans bin/
+# make           : compile les 9 programmes dans bin/
 # make essai     : toute la campagne en petit (quelques secondes)
 # make campagne  : toutes les mesures du rapport (environ 6 minutes)
 # make clean
@@ -32,6 +32,8 @@ all :
 	       src/neutron.cpp src/flux.cpp $(LIBS)
 	$(CXX) $(CXXFLAGS) -o $(BIN)/neutronRep    src/neutronRep.cpp \
 	       src/neutron.cpp src/flux.cpp src/statistiques.cpp $(LIBS)
+	$(CXX) $(CXXFLAGS) -o $(BIN)/compareGenerateurs src/compareGenerateurs.cpp \
+	       src/statistiques.cpp $(LIBS)
 
 essai : all
 	scripts/campagne.sh essai

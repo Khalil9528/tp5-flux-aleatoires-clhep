@@ -708,7 +708,36 @@ est de 1&nbsp;% pour une seule mesure chacune, ce qui ne suffit pas pour les dé
 explication possible : une grande partie du temps est passée dans <code>flat()</code>, qui se trouve dans la
 bibliothèque CLHEP, compilée une fois pour toutes, et que ces options ne changent pas.</p>
 
-<h3>9.4 Limites et risques que je connais</h3>
+<h3>9.4 Un deuxième et un troisième générateur (conseil de Coddington)</h3>
+
+<p>Le cours cite P. Coddington : il est recommandé de refaire une simulation avec au moins deux générateurs
+différents et de comparer, pour vérifier que le générateur n'introduit pas de biais. Le programme
+<code>src/compareGenerateurs.cpp</code> refait le volume de la sphère avec trois moteurs de CLHEP. Il utilise
+la classe mère <code>HepRandomEngine</code> (<code>flat()</code> est virtuelle), donc la même fonction sert pour
+les trois : 10 réplicats de 10<sup>8</sup> points à la suite sur chaque générateur, dans son état par défaut
+(<code>resultats/c5_generateurs.txt</code>, 32&nbsp;s pour les trois).</p>
+<table>
+<tr><th>Générateur</th><th>Moyenne</th><th>IC à 95&nbsp;%</th><th>Contient 4π/3 ?</th></tr>
+<tr><td><code>MTwistEngine</code> (Mersenne Twister)</td><td>4,188&nbsp;881&nbsp;568</td><td>[4,188&nbsp;652 ; 4,189&nbsp;111]</td><td>oui</td></tr>
+<tr><td><code>RanecuEngine</code> (L'Ecuyer, LCG combinés)</td><td>4,188&nbsp;461&nbsp;768</td><td>[4,188&nbsp;160 ; 4,188&nbsp;763]</td><td>non</td></tr>
+<tr><td><code>HepJamesRandom</code> (Marsaglia-Zaman, F. James)</td><td>4,188&nbsp;595&nbsp;600</td><td>[4,188&nbsp;318 ; 4,188&nbsp;873]</td><td>oui</td></tr>
+</table>
+<p class="legende">Tableau 9 – Volume de la sphère avec trois générateurs de CLHEP, 10 réplicats de 10<sup>8</sup> points chacun (fichier <code>resultats/c5_generateurs.txt</code>).</p>
+<ul>
+<li>Pour Mersenne Twister, la moyenne est exactement celle du réplicat 01 de la section 6
+(4,188&nbsp;881&nbsp;568) : ce sont les mêmes 3 milliards de nombres, découpés en 10 morceaux de même taille.
+C'est un contrôle de plus que le calcul est cohérent.</li>
+<li>L'intervalle de <code>RanecuEngine</code> ne contient pas la valeur exacte 4,188&nbsp;790&nbsp;205 : la
+moyenne est trop basse de 3,3 × 10<sup>−4</sup>, soit 2,5 erreurs-types, alors que la limite à 95&nbsp;% est 2,26.
+Je ne conclus pas pour autant que ce générateur est biaisé : avec trois intervalles à 95&nbsp;%, il y a environ
+14&nbsp;% de chances qu'au moins un des trois rate la valeur exacte par simple hasard. Pour trancher, il
+faudrait plus de réplicats, ou les tests de TestU01.</li>
+<li>Les trois générateurs donnent des volumes compatibles entre eux à 10<sup>−3</sup> près : rien n'indique un
+défaut grossier comme ceux montrés en cours (π&nbsp;=&nbsp;3,25). Je garde Mersenne Twister, qui est le
+générateur recommandé par le cours et celui que GATE a adopté en 2009 à la place de James Random.</li>
+</ul>
+
+<h3>9.5 Limites et risques que je connais</h3>
 
 <ul>
 <li><strong>Bibliothèque mathématique.</strong> Le code des neutrons appelle <code>log</code>,
@@ -747,7 +776,7 @@ sont supposés indépendants.</p>
     <td>indépendance supposée mais non démontrée ; les auteurs préviennent que le code « <span lang="en">is not
     tested well yet</span> » : il faut tester les générateurs produits</td></tr>
 </table>
-<p class="legende">Tableau 9 – Comparaison des deux approches. Sources : page « Dynamic Creator Home Page » de
+<p class="legende">Tableau 10 – Comparaison des deux approches. Sources : page « Dynamic Creator Home Page » de
 M. Matsumoto ; Matsumoto et Nishimura, « Dynamic Creation of Pseudorandom Number Generators », MCQMC 1998,
 Springer, 2000 ; cours sur les flux aléatoires parallèles.</p>
 
@@ -768,9 +797,10 @@ séquence, et la diffusion isotrope par un modèle plus réaliste pour l'hydrog�
 <p>Le fichier <code>README.md</code> du dépôt décrit chaque fichier source et chaque script, question par
 question. Les quatre commandes suivantes refont tout :</p>
 <pre>./install_clhep.sh chemin/vers/clhep-2.1.0.0.tgz   # questions 1 a 3 : installe CLHEP dans ~/CLHEP
-make                                               # compile les 8 programmes dans bin/
+make                                               # compile les 9 programmes dans bin/
 make essai                                         # verification rapide de toute la chaine
-make campagne                                      # toutes les mesures du rapport, dans resultats/</pre>
+make campagne                                      # toutes les mesures du rapport, dans resultats/
+bin/compareGenerateurs &gt; resultats/c5_generateurs.txt   # section 9.4 (environ 30 s)</pre>
 
 <h2>Annexe B – Où trouver chaque résultat</h2>
 
@@ -806,8 +836,9 @@ ligne : proportions de neutrons réfléchis, absorbés et transmis, collisions p
     <code>neutron_threads10/</code>, <code>neutron_proc/</code></td></tr>
 <tr><td>Section 8.6 (sécurité des flux)</td><td><code>c3_tirages.txt</code></td></tr>
 <tr><td>Section 9.3 (options de compilation)</td><td><code>c4_options.txt</code></td></tr>
+<tr><td>Section 9.4, tableau 9 (trois générateurs)</td><td><code>c5_generateurs.txt</code> (lancé à la main, voir annexe A)</td></tr>
 </table>
-<p class="legende">Tableau 10 – Correspondance entre le rapport et les sorties brutes de la campagne.</p>
+<p class="legende">Tableau 11 – Correspondance entre le rapport et les sorties brutes de la campagne.</p>
 
 </body>
 </html>

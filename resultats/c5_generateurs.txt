@@ -1,0 +1,7 @@
+Volume de la sphere, 10 replicats de 100000000 points
+Volume exact (4 pi / 3) : 4.188790205
+
+MTwistEngine           : 4.188881568 +/- 0.000229128   IC 95 % = [4.188652440 ; 4.189110696]
+RanecuEngine           : 4.188461768 +/- 0.000301454   IC 95 % = [4.188160314 ; 4.188763222]
+HepJamesRandom         : 4.188595600 +/- 0.000277191   IC 95 % = [4.188318409 ; 4.188872791]
+Temps reel : 32.257 s (les 3 generateurs)

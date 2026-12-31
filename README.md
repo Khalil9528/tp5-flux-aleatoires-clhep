@@ -10,7 +10,7 @@ Ce fichier explique seulement comment refaire les expériences.
 
 ```sh
 ./install_clhep.sh chemin/vers/clhep-2.1.0.0.tgz   # installe CLHEP dans ~/CLHEP
-make                                               # compile les 8 programmes
+make                                               # compile les 9 programmes
 make essai                                         # vérification rapide (5 s)
 make campagne                                      # toutes les mesures (6 min)
 ```
@@ -54,6 +54,7 @@ Linux.
 | `src/neutron3D.cpp` | un réplicat de neutrons (1 processus par statut) | C3 |
 | `src/neutronRep.cpp` | les 10 réplicats en séquentiel ou avec des threads C++ | C3 |
 | `src/statistiques.{h,cpp}` | moyenne et intervalle de confiance à 95 % (Student) | C |
+| `src/compareGenerateurs.cpp` | la sphère avec 3 générateurs de CLHEP (conseil de Coddington) | complément |
 | `scripts/essai_options.sh` | les options de compilation changent-elles les résultats ? | - |
 | `scripts/campagne.sh` | lance toutes les expériences dans l'ordre du sujet | - |
 | `resultats/` | sorties brutes de la campagne utilisée dans le rapport | - |
@@ -77,6 +78,8 @@ bin/neutronRep status sortie_seq 1            # C3 : séquentiel
 bin/neutronRep status sortie_thr 10           # C3 : 10 threads
 scripts/map.sh 10 bin/neutron3D status sortie_proc neutron  # C3 : 10 processus
 diff -r sortie_seq sortie_thr                 # doit ne rien afficher
+
+bin/compareGenerateurs > resultats/c5_generateurs.txt   # MT, Ranecu, James (30 s)
 ```
 
 Les programmes qui ont besoin d'arguments affichent leur mode d'emploi s'ils
