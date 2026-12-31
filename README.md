@@ -101,7 +101,7 @@ séquentiel, processus et threads doivent donner des fichiers identiques.
 
 ## Style du code
 
-Code volontairement simple, comme aux TP2 à TP4 : de petites fonctions,
-une structure `Flux` au lieu d'une classe, `printf` pour les affichages,
-3 espaces d'indentation, accolades alignées, commentaires courts sans
-accents. Compilation avec `-Wall -Wextra` sans aucun avertissement.
+Petites fonctions, une structure `Flux` par réplicat, `printf` pour les
+affichages, 3 espaces d'indentation, accolades alignées, commentaires
+courts sans accents. Compilation avec `-Wall -Wextra` sans aucun
+avertissement.
