@@ -1,0 +1,17 @@
+# Fichiers generes par la compilation
+build/
+bin/
+
+# Configuration propre a chaque machine (emplacement de CLHEP)
+config.mk
+
+# Petite campagne de verification (make essai)
+resultats_essai/
+
+# Fichiers temporaires
+MT-Status0
+*.o
+.DS_Store
+
+# Statuts de la question 4 si testSplitting est lance ici
+status[0-9]

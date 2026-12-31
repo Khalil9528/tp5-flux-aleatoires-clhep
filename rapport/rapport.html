@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>TP 5 - Flux aléatoires parallèles et reproductibilité avec CLHEP</title>
+<style>
+@page {
+   size: A4;
+   margin: 14mm 18mm 15mm 18mm;
+   @bottom-center {
+      content: counter(page) " / " counter(pages);
+      font: 8pt "Helvetica Neue", Helvetica, Arial, sans-serif;
+      color: #666666;
+   }
+}
+:root {
+   --surface: #ffffff;
+   --encre: #191919;
+   --encre-2: #666666;
+   --grille: #e7e7e7;
+   --axe: #c2c2c2;
+   --serie-1: #257de0;
+   --serie-2: #f47230;
+   --serie-3: #00b894;
+   --ideal: #b0b0b0;
+   --limite: #707070;
+}
+* { box-sizing: border-box; }
+html { font-size: 10pt; }
+body {
+   margin: 0;
+   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+   line-height: 1.42;
+   color: var(--encre);
+   background: var(--surface);
+}
+@media screen {
+   body { max-width: 176mm; margin: 12mm auto; padding: 0 4mm; }
+}
+.surtitre { margin: 0 0 1mm 0; font-size: 9pt; color: var(--encre-2); letter-spacing: 0.02em; }
+h1 { font-size: 18pt; line-height: 1.2; margin: 0 0 3mm 0; }
+h2 {
+   font-size: 12.5pt; margin: 6.5mm 0 2mm 0; padding-bottom: 1mm;
+   border-bottom: 0.6pt solid var(--axe); break-after: avoid;
+}
+h3 { font-size: 10.4pt; margin: 4mm 0 1.2mm 0; break-after: avoid; }
+p { margin: 0 0 2.1mm 0; text-align: justify; hyphens: auto; }
+ul, ol { margin: 0 0 2.1mm 0; padding-left: 5.5mm; }
+li { margin: 0 0 0.8mm 0; text-align: justify; hyphens: auto; }
+code, pre { font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+code { font-size: 0.86em; }
+pre {
+   font-size: 7.3pt; line-height: 1.32; margin: 1.2mm 0 3mm 0; padding: 1.6mm 2.2mm;
+   background: #f6f6f6; border-left: 2pt solid var(--axe);
+   white-space: pre; overflow: hidden; break-inside: avoid;
+}
+table { border-collapse: collapse; font-size: 8.8pt; margin: 1.5mm 0 1mm 0; break-inside: avoid; }
+th, td { padding: 0.9mm 2.2mm; text-align: left; vertical-align: top; border-bottom: 0.4pt solid #d6d6d6; }
+th { font-weight: 600; border-bottom: 0.9pt solid #555555; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.sep { border-bottom: none; width: 6mm; }
+table.large { width: 100%; }
+.legende { font-size: 8.4pt; color: var(--encre-2); margin: 0.6mm 0 3.2mm 0; text-align: left; }
+.identite { font-size: 9.4pt; margin: 0 0 4mm 0; }
+.identite th { border-bottom: 0.4pt solid #d6d6d6; font-weight: 600; padding-left: 0; white-space: nowrap; }
+mark { background: #ffe680; padding: 0 1mm; }
+.resume { background: #f6f6f6; padding: 2.4mm 3.2mm 1.2mm 3.2mm; margin: 0 0 2mm 0; break-inside: avoid; }
+.resume p { margin-bottom: 1.4mm; }
+figure { margin: 2.5mm 0 1mm 0; break-inside: avoid; }
+figure svg { display: block; max-width: 148mm; margin: 0 auto; }
+svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+svg .tick { font-size: 9.5px; fill: var(--encre-2); font-variant-numeric: tabular-nums; }
+svg .axe { font-size: 9.5px; fill: var(--encre-2); }
+svg .etiq { font-size: 9.5px; fill: var(--encre-2); }
+svg .val { font-size: 10px; fill: var(--encre); font-weight: 600; }
+svg .dans { font-size: 9px; fill: #ffffff; font-weight: 600; }
+.cle { display: inline-block; vertical-align: middle; margin: 0 1.2mm 0 0; }
+.cles { font-size: 8.6pt; color: var(--encre-2); margin: 0 0 0.5mm 0; text-align: center; }
+.cles span.item { margin: 0 3mm; white-space: nowrap; }
+.deux { display: flex; gap: 7mm; align-items: flex-start; }
+.deux > div { flex: 1; }
+.nb { white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<p class="surtitre">ISIMA · ZZ3 F2 · Ingénierie des Modèles et Simulation</p>
+<h1>TP 5 — Flux aléatoires parallèles et reproductibilité avec CLHEP</h1>
+
+<table class="identite">
+<tr><th>Étudiant</th><td><mark>NOM Prénom (à compléter)</mark></td></tr>
+<tr><th>Dépôt git</th><td><mark>adresse du dépôt public (à compléter)</mark></td></tr>
+<tr><th>Mesures</th><td>2 décembre 2026, sur mon ordinateur personnel (Apple M4 Pro, macOS)</td></tr>
+</table>
+
+<div class="resume">
+<p><strong>Résumé.</strong> Le rapport suit l'ordre du sujet. Tout ce qui est mesuré est produit par deux
+scripts du dépôt (<code>install_clhep.sh</code> puis <code>make campagne</code>) et les sorties brutes sont
+versionnées (<code>install_clhep.log</code>, dossier <code>resultats/</code>).</p>
+<ul>
+<li>CLHEP 2.1.0.0 (paquet Random) est compilée et installée : <code>make</code> prend 18,0&nbsp;s en séquentiel
+et 3,5&nbsp;s avec <code>-j14</code> ; les 12 tests fournis avec le paquet réussissent.</li>
+<li>Les 10 statuts du Mersenne Twister espacés de 3&nbsp;milliards de tirages sont calculés en 53,7&nbsp;s
+et un second calcul redonne exactement les mêmes fichiers.</li>
+<li>Volume de la sphère de rayon 1 : <strong>4,188762 ± 0,000100</strong> (intervalle de confiance à 95&nbsp;%,
+10 réplicats de 10<sup>9</sup> points). La valeur exacte 4,188790 est dans l'intervalle.</li>
+<li>Les 10 réplicats lancés en parallèle donnent les mêmes 10 fichiers qu'en séquentiel (<code>diff</code>) ;
+le temps passe de 62,4&nbsp;s à 7,3&nbsp;s avec 10 processus (accélération 8,6).</li>
+<li>Neutrons en 3D dans 5&nbsp;cm d'eau : 79,32&nbsp;% réfléchis, 17,11&nbsp;% absorbés, 3,57&nbsp;% transmis.
+Les versions séquentielle, à 4 et 10 threads et à 10 processus écrivent des fichiers identiques.</li>
+<li>Limite principale : tout est vérifié sur une seule machine. J'ai donc montré la répétabilité, pas la
+reproductibilité sur une autre machine.</li>
+</ul>
+</div>
+
+<h2>1. Environnement de travail</h2>
+
+<table class="large">
+<tr><th>Machine</th><td>ordinateur personnel, processeur Apple M4 Pro : 14 cœurs logiques
+(10 rapides et 4 économes)</td></tr>
+<tr><th>Système</th><td>macOS, noyau Darwin 27.2.0, architecture arm64</td></tr>
+<tr><th>Compilateur</th><td>Apple clang 17.0.0 (sous macOS la commande <code>g++</code> lance clang)</td></tr>
+<tr><th>CLHEP</th><td>version 2.1.0.0, paquet Random, compilée à partir de l'archive
+<code>clhep-2.1.0.0.tgz</code> du CERN</td></tr>
+<tr><th>Options</th><td><code>-std=c++11 -O2 -ffp-contract=off -Wall -Wextra -pedantic</code>
+(aucun avertissement sur mon code)</td></tr>
+<tr><th>Édition de liens</th><td>statique, avec <code>libCLHEP-Random-2.1.0.0.a</code> (ligne (4) du sujet)</td></tr>
+</table>
+<p class="legende">Tableau 1 – Environnement (fichier <code>resultats/environnement.txt</code>).</p>
+
+<p>Je n'ai pas utilisé les machines de l'ISIMA : tout a été fait sur mon ordinateur personnel. Trois éléments du
+sujet ont un équivalent sous macOS : <code>ldd</code> devient <code>otool -L</code>,
+<code>LD_LIBRARY_PATH</code> devient <code>DYLD_LIBRARY_PATH</code> et la bibliothèque dynamique porte
+l'extension <code>.dylib</code> au lieu de <code>.so</code>.</p>
+
+<p>L'archive est celle de la version 2.1.0.0 distribuée par le CERN
+(<code>proj-clhep.web.cern.ch/proj-clhep/dist1/clhep-2.1.0.0.tgz</code>, empreinte SHA-256 du fichier utilisé :
+<code>25b90649…fdac79a7c</code>, complète dans le <code>README</code>). Elle contient tous les paquets de
+CLHEP ; comme dans le sujet, seul le paquet Random est compilé.</p>
+
+<h2>2. Installation de CLHEP (questions 1 et 2)</h2>
+
+<h3>2.1 Les dossiers avant et après l'installation</h3>
+
+<p>Après <code>tar zxf</code>, le dossier <code>Random</code> de l'archive contient des fichiers datés de 2003
+à 2010 :</p>
+<ul>
+<li><code>Random/Random/</code> : les 58 fichiers d'en-tête (<code>.h</code>, <code>.hh</code>, <code>.icc</code>) ;</li>
+<li><code>Random/src/</code> : les 38 fichiers sources <code>.cc</code> ;</li>
+<li><code>Random/test/</code> : les programmes de test, dont <code>testRandom.cc</code> ;</li>
+<li><code>Random/doc/</code>, le script <code>configure</code> et les modèles de <code>Makefile</code>.</li>
+</ul>
+<p>La « petite confusion » annoncée par le sujet vient, je pense, du dossier <code>Random/Random</code> : le
+dossier des en-têtes porte le même nom que le paquet. Après <code>make install</code>, le dossier
+d'installation (<code>~/CLHEP</code>) contient trois dossiers datés du jour de la compilation :
+<code>include/CLHEP/Random/</code> (les 58 en-têtes), <code>lib/</code> (les deux bibliothèques) et
+<code>bin/</code> (le script <code>Random-config</code>). Comme le code écrit
+<code>#include "CLHEP/Random/MTwistEngine.h"</code>, l'option <code>-I</code> doit désigner
+<code>include/</code> et non <code>include/CLHEP/Random/</code>.</p>
+
+<pre>Contenu de /Users/…/CLHEP/lib :
+      7728936  Dec  2 15:02  libCLHEP-Random-2.1.0.0.a          (version statique)
+       555216  Dec  2 15:02  libCLHEP-Random-2.1.0.0.dylib      (version dynamique, .so sous Linux)</pre>
+
+<h3>2.2 Deux adaptations nécessaires</h3>
+
+<p>Avec cette archive et un compilateur de 2026, <code>make</code> s'arrête deux fois. Le script
+<code>install_clhep.sh</code> applique les deux corrections et les note dans son journal.</p>
+<ol>
+<li><strong><code>No rule to make target 'install-tmpHEADERS'</code>.</strong> Le paquet Random utilise des
+en-têtes de deux autres paquets, Units et Utility (par exemple <code>CLHEP/Utility/memory.h</code>). Son
+<code>Makefile</code> va les chercher dans les dossiers voisins, qui n'ont pas encore de <code>Makefile</code>.
+Il suffit de lancer aussi <code>./configure</code> dans <code>Units</code> et <code>Utility</code>, puis
+<code>make install</code> pour leurs en-têtes.</li>
+<li><strong><code>TripleRand.cc: use of overloaded operator '^' is ambiguous</code>.</strong> L'expression
+<code>integerCong ^ tausworthe ^ hurd</code> mélange un entier et un objet <code>Hurd288Engine</code>, qui
+peut se convertir en <code>unsigned int</code>, en <code>float</code> ou en <code>double</code> : clang refuse
+de choisir. J'ai ajouté la conversion explicite <code>(unsigned int) hurd</code> sur les 2 lignes concernées.
+Ce générateur n'est pas utilisé dans le TP et les 12 tests du paquet réussissent après la correction.</li>
+</ol>
+
+<h3>2.3 Temps de compilation</h3>
+
+<table>
+<tr><th>Commande</th><th class="n">temps réel</th><th class="n">temps utilisateur</th><th class="n">temps système</th></tr>
+<tr><td><code>time make</code> (séquentiel)</td><td class="n">18,05 s</td><td class="n">14,80 s</td><td class="n">2,63 s</td></tr>
+<tr><td><code>time make -j14</code> (parallèle)</td><td class="n">3,47 s</td><td class="n">21,82 s</td><td class="n">4,91 s</td></tr>
+</table>
+<p class="legende">Tableau 2 – Compilation du paquet Random : 76 compilations (38 fichiers, chacun pour la
+version statique et pour la version dynamique). Source : <code>install_clhep.log</code>.</p>
+
+<p>Le temps d'attente réel est divisé par 5,2 et non par 14 : tout n'est pas parallélisable (copie des
+en-têtes, création de l'archive <code>.a</code>, édition de liens de la bibliothèque dynamique). Le sujet annonce
+un temps utilisateur à peu près égal dans les deux cas. Ici il augmente (21,8&nbsp;s contre 14,8&nbsp;s) :
+avec 14 tâches, les 4 cœurs économes, plus lents, travaillent aussi, et un même fichier coûte plus de temps
+processeur sur ces cœurs. C'est mon explication la plus probable, je ne l'ai pas vérifiée par une mesure.</p>
+
+<h2>3. Test de l'installation (question 3)</h2>
+
+<h3>3.1 Le programme d'exemple</h3>
+
+<p>Le code donné à la fin du sujet ne compile pas tel quel. Mon fichier <code>src/testRand.cpp</code> le
+reprend avec ces corrections :</p>
+<ul>
+<li><code>#include &lt;iostream&gt;</code> ajouté, et les guillemets typographiques remplacés par des guillemets droits ;</li>
+<li><code>sum</code> initialisée à 0 (sinon la moyenne dépend de ce qui traîne en mémoire) ;</li>
+<li>la boucle partait de 1 et ne faisait que 999&nbsp;999 tirages alors que la somme est divisée par 1&nbsp;000&nbsp;000 ;</li>
+<li><code>retsoreStatus</code> corrigé en <code>restoreStatus</code> ;</li>
+<li>après la restauration, le programme refait les mêmes tirages et compare : sans cela le test ne vérifie rien.</li>
+</ul>
+<pre>Moyenne de 1000000 tirages          : 0.5001936759448
+Moyenne apres restoreStatus du statut : 0.5001936759448
+OK : les deux sequences sont identiques</pre>
+
+<h3>3.2 Les quatre lignes de compilation du sujet</h3>
+
+<p>Le script <code>scripts/q3_compilation.sh</code> essaie les quatre lignes et lance chaque exécutable obtenu
+(fichier <code>resultats/q3_compilation.txt</code>).</p>
+
+<table class="large">
+<tr><th>Ligne</th><th>Compilation</th><th class="n">Taille</th><th>Exécution</th></tr>
+<tr><td>(1) <code>-L./lib -lCLHEP-Random-2.1.0.0</code></td><td>réussie, liaison dynamique</td>
+    <td class="n">57&nbsp;400 octets</td>
+    <td>échec (code 134) ; réussie avec <code>DYLD_LIBRARY_PATH=./lib</code></td></tr>
+<tr><td>(2) la même avec <code>-static</code></td><td>échec : <code>ld: library 'crt0.o' not found</code></td>
+    <td class="n">–</td><td>–</td></tr>
+<tr><td>(3) <code>-L./lib ./lib/libCLHEP-Random-2.1.0.0.a</code></td><td>réussie, statique</td>
+    <td class="n">407&nbsp;944 octets</td><td>réussie</td></tr>
+<tr><td>(4) <code>./lib/libCLHEP-Random-2.1.0.0.a</code></td><td>réussie, statique</td>
+    <td class="n">407&nbsp;944 octets</td><td>réussie</td></tr>
+</table>
+<p class="legende">Tableau 3 – Les quatre lignes de compilation de <code>testRand.cpp</code>, toutes avec
+<code>-I./include</code>.</p>
+
+<ul>
+<li>Ligne (1) : l'éditeur de liens préfère la version dynamique. L'exécutable est 7 fois plus petit, mais il ne
+démarre que si on indique où se trouve la bibliothèque. C'est l'équivalent du
+<code>export LD_LIBRARY_PATH</code> du sujet.</li>
+<li>Ligne (2) : macOS ne fournit pas de version statique des bibliothèques système, <code>-static</code> ne
+peut donc pas fonctionner sur ma machine.</li>
+<li>Lignes (3) et (4) : le sujet écrit <code>libCLHEP-Random-2.1.0.a</code>, le fichier s'appelle en réalité
+<code>libCLHEP-Random-2.1.0.0.a</code>. Le code de CLHEP est copié dans l'exécutable.</li>
+</ul>
+<p>Pour la suite du TP j'ai retenu la ligne (4) : l'exécutable ne dépend d'aucune variable d'environnement et
+continue de fonctionner si la bibliothèque est déplacée, ce qui est plus sûr pour refaire les calculs plus tard.
+<code>ar -t libCLHEP-Random-2.1.0.0.a</code> liste 38 fichiers objets, dont <code>MTwistEngine.o</code>.</p>
+
+<h3>3.3 Les tests du paquet</h3>
+
+<p><code>make check</code> compile et exécute les 12 tests du dossier <code>test</code>, dont
+<code>testRandom</code> : tous réussissent (<code>All 12 tests passed</code>). <code>testRandom.cc</code>
+se compile sans modification. Sa sortie montre ce que la bibliothèque propose : 12 générateurs (dont
+<code>MTwist</code>) et pour chacun des tirages suivant les lois uniforme, exponentielle, de Gauss, de
+Breit-Wigner, de Poisson, binomiale, du χ², gamma et de Student.</p>
+
+<h2>4. Le <em>sequence splitting</em> à petite échelle (question 4)</h2>
+
+<p><code>src/testSplitting.cpp</code> procède en deux phases. Phase 1 : un générateur sauvegarde son statut
+(<code>saveStatus</code>) dans <code>status1</code>, tire 10 nombres, sauvegarde <code>status2</code>, tire 10
+nombres, et ainsi de suite jusqu'à <code>status5</code>. Phase 2 : un <em>autre</em> objet générateur relit
+les statuts dans l'ordre inverse (<code>restoreStatus</code>) et retire 10 nombres après chacun.</p>
+<pre>Phase 1 : sauvegarde de 5 statuts separes par 10 tirages
+status1 : 0.350114 0.470866 0.777579 0.525099 0.344803 0.257253 0.974402 0.068818 0.333843 0.022095
+status2 : 0.608235 0.366935 0.760026 0.860590 0.251865 0.638741 0.955835 0.558100 0.728180 0.793554
+...
+Phase 2 : restauration des statuts dans l'ordre inverse
+...
+status2 : 0.608235 0.366935 0.760026 0.860590 0.251865 0.638741 0.955835 0.558100 0.728180 0.793554  -> identique
+status1 : 0.350114 0.470866 0.777579 0.525099 0.344803 0.257253 0.974402 0.068818 0.333843 0.022095  -> identique
+OK : les sous-sequences sont toutes retrouvees</pre>
+<p>Un fichier de statut suffit donc à retrouver une sous-séquence, indépendamment des autres et dans n'importe
+quel ordre : c'est ce qui permet de donner une sous-séquence à chaque processus. Le fichier est un texte de 3
+lignes : la graine, les 624 mots de 32 bits de l'état du Mersenne Twister, et la position courante dans cet
+état.</p>
+<p>Point à retenir : <code>saveStatus</code> et <code>restoreStatus</code> ne signalent pas les erreurs. Si
+le fichier n'existe pas, <code>restoreStatus</code> affiche seulement
+« <code>Engine state remains unchanged</code> » et le programme continue avec l'état par défaut : tous les
+réplicats utiliseraient alors le même flux sans qu'on le voie. Ma fonction <code>ouvrirFlux</code> (<code>src/flux.cpp</code>) vérifie donc le fichier avant de restaurer et arrête le programme s'il est illisible.</p>
+
+<h2>5. Pré-calcul des 10 statuts (question 5)</h2>
+
+<p><code>src/genStatus.cpp</code> sauvegarde <code>Status01</code> (état initial), avance de
+3&nbsp;000&nbsp;000&nbsp;000 tirages, sauvegarde <code>Status02</code>, et ainsi de suite jusqu'à
+<code>Status10</code>, écrit après 27 milliards de tirages. Le calcul prend <strong>53,7&nbsp;s</strong>, soit
+environ 502 millions de tirages par seconde. Les 10 fichiers (6,7&nbsp;ko chacun) sont conservés dans le
+dossier <code>status/</code> du dépôt.</p>
+<p>Le générateur est construit sans graine : CLHEP lui donne alors toujours le même état initial. Les
+statuts sont donc reproductibles, ce que la campagne vérifie en les recalculant :</p>
+<pre>IDENTIQUES : statuts archives et statuts recalcules</pre>
+<p>Chaque statut ouvre un bloc de 3 milliards de nombres réservé à un réplicat. Un réplicat ne doit jamais en
+tirer davantage, sinon il déborde sur le bloc du suivant. Mes programmes comptent leurs tirages et se
+terminent avec un code d'erreur si la limite est dépassée.</p>
+
+<h2>6. Volume de la sphère en séquentiel (partie C, question 1)</h2>
+
+<p><strong>Méthode.</strong> On tire des points uniformes dans le cube [0, 1[<sup>3</sup>, qui contient un
+huitième de la sphère de rayon 1, et on compte ceux qui vérifient x² + y² + z² ≤ 1. L'estimation est
+8 × (points dans la sphère) / (points tirés). Chaque point consomme exactement 3 nombres : un réplicat de
+10<sup>9</sup> points consomme donc exactement un bloc de 3 × 10<sup>9</sup> nombres.</p>
+<p><strong>Surface ou volume ?</strong> Le sujet parle de la « surface » de la sphère, mais cette méthode
+estime son volume, 4π/3 ≈ 4,188790. Pour un rayon 1, la surface vaut exactement 3 fois le volume
+(4π = 3 × 4π/3) : l'estimation de la surface s'en déduit, 12,56629 ± 0,00030 pour une valeur exacte de
+12,56637.</p>
+<p><strong>Version séquentielle.</strong> <code>src/seqSphere.cpp</code> utilise un seul flux, qui part de
+<code>Status01</code> et n'est jamais réinitialisé : les 10 réplicats s'enchaînent sur 30 milliards de
+tirages. Durée : 61,9&nbsp;s, soit 6,2&nbsp;ns par point.</p>
+
+<table>
+<tr><th class="n">Réplicat</th><th class="n">Volume estimé</th><th class="n">Points dans la sphère</th><th class="sep"></th>
+    <th class="n">Réplicat</th><th class="n">Volume estimé</th><th class="n">Points dans la sphère</th></tr>
+<tr><td class='n'>01</td><td class='n'>4,188881568</td><td class='n'>523&nbsp;610&nbsp;196</td><td class='sep'></td><td class='n'>06</td><td class='n'>4,188864936</td><td class='n'>523&nbsp;608&nbsp;117</td></tr>
+<tr><td class='n'>02</td><td class='n'>4,188930768</td><td class='n'>523&nbsp;616&nbsp;346</td><td class='sep'></td><td class='n'>07</td><td class='n'>4,188657472</td><td class='n'>523&nbsp;582&nbsp;184</td></tr>
+<tr><td class='n'>03</td><td class='n'>4,188589736</td><td class='n'>523&nbsp;573&nbsp;717</td><td class='sep'></td><td class='n'>08</td><td class='n'>4,188584080</td><td class='n'>523&nbsp;573&nbsp;010</td></tr>
+<tr><td class='n'>04</td><td class='n'>4,188764744</td><td class='n'>523&nbsp;595&nbsp;593</td><td class='sep'></td><td class='n'>09</td><td class='n'>4,188948568</td><td class='n'>523&nbsp;618&nbsp;571</td></tr>
+<tr><td class='n'>05</td><td class='n'>4,188639280</td><td class='n'>523&nbsp;579&nbsp;910</td><td class='sep'></td><td class='n'>10</td><td class='n'>4,188761632</td><td class='n'>523&nbsp;595&nbsp;204</td></tr>
+</table>
+<p class="legende">Tableau 4 – Les 10 réplicats de 10<sup>9</sup> points (fichiers
+<code>resultats/sphere_seq/approxS3D01</code> à <code>10</code>).</p>
+
+<p>L'intervalle de confiance à 95&nbsp;% est calculé comme dans le cours de simulation, avec la loi de Student
+puisqu'il n'y a que 10 réplicats : x̄ ± t(n − 1 ; 0,975) × S / √n, avec n = 10, t(9 ; 0,975) = 2,262 et S
+l'écart-type sans biais (division par n − 1).</p>
+<pre>Volume exact (4 pi / 3) : 4.188790205
+Volume estime          : 4.188762278 +/- 0.000099889   IC 95 % = [4.188662389 ; 4.188862167]</pre>
+<ul>
+<li>La valeur exacte est dans l'intervalle. L'erreur de la moyenne est de −2,8 × 10<sup>−5</sup>, soit 7
+millionièmes en valeur relative.</li>
+<li>La dispersion observée est celle que prévoit la théorie. Pour un réplicat, l'écart-type théorique est
+8 × √(p (1 − p) / N) = 1,26 × 10<sup>−4</sup> avec p = π/6 et N = 10<sup>9</sup>. J'observe
+S = 1,40 × 10<sup>−4</sup>, ce qui est compatible : avec 10 valeurs seulement, S n'est connu qu'à environ
+25&nbsp;% près.</li>
+</ul>
+
+<h2>7. Dix réplicats en parallèle (partie C, question 2)</h2>
+
+<h3>7.1 « Map » et « reduce »</h3>
+
+<p><code>src/sim3DSphere.cpp</code> exécute un seul réplicat à partir du statut donné en argument et écrit une
+seule ligne, comme dans le sujet (<code>sim3DSphere Status01 &gt; approxS3D01 &amp;</code>).</p>
+<ul>
+<li><code>scripts/map.sh N …</code> lance les 10 processus par paquets de N en arrière-plan (<code>&amp;</code>)
+et attend la fin de chaque paquet (<code>wait</code>) ;</li>
+<li><code>scripts/reduce.sh</code> relit les 10 fichiers dans l'ordre de leur numéro et calcule la moyenne et
+l'intervalle de confiance avec <code>awk</code> ;</li>
+<li><code>scripts/speedup.sh</code> répète le « map » avec 1, 2, 4, 8 et 10 processus, mesure le temps réel
+et compare à chaque fois les 10 fichiers à ceux de la version séquentielle avec <code>diff -r</code>.</li>
+</ul>
+
+<h3>7.2 Résultat : les mêmes fichiers qu'en séquentiel</h3>
+
+<pre>Volume estime          : 4.188762278 +/- 0.000099889   IC 95 % = [4.188662389 ; 4.188862167]
+IDENTIQUES : resultats/sphere_seq et resultats/sphere_par_10</pre>
+<p>La moyenne et l'intervalle de confiance sont donc les mêmes qu'à la question 1, chiffre pour chiffre.
+C'est attendu : le réplicat <em>i</em> de la version séquentielle commence après 3 × 10<sup>9</sup> × (<em>i</em> − 1)
+tirages, exactement là où le statut <em>i</em> a été sauvegardé. Cette égalité vérifie en même temps que les
+statuts sont bien espacés de 3 milliards de tirages : un seul tirage de décalage changerait les 10 résultats.</p>
+
+<h3>7.3 Accélération</h3>
+
+<table>
+<tr><th class="n">Processus N</th><th class="n">Paquets</th><th class="n">Temps réel (s)</th><th class="n">Accélération</th>
+    <th class="n">Maximum possible</th><th class="n">Efficacité</th><th class="n">Part du maximum</th><th>Résultats</th></tr>
+<tr><td class='n'>1</td><td class='n'>10</td><td class='n'>62,40</td><td class='n'>1,00</td><td class='n'>1,00</td><td class='n'>100&nbsp;%</td><td class='n'>100&nbsp;%</td><td>identiques</td></tr>
+<tr><td class='n'>2</td><td class='n'>5</td><td class='n'>31,72</td><td class='n'>1,97</td><td class='n'>2,00</td><td class='n'>98&nbsp;%</td><td class='n'>98&nbsp;%</td><td>identiques</td></tr>
+<tr><td class='n'>4</td><td class='n'>3</td><td class='n'>19,31</td><td class='n'>3,23</td><td class='n'>3,33</td><td class='n'>81&nbsp;%</td><td class='n'>97&nbsp;%</td><td>identiques</td></tr>
+<tr><td class='n'>8</td><td class='n'>2</td><td class='n'>13,02</td><td class='n'>4,79</td><td class='n'>5,00</td><td class='n'>60&nbsp;%</td><td class='n'>96&nbsp;%</td><td>identiques</td></tr>
+<tr><td class='n'>10</td><td class='n'>1</td><td class='n'>7,27</td><td class='n'>8,58</td><td class='n'>10,00</td><td class='n'>86&nbsp;%</td><td class='n'>86&nbsp;%</td><td>identiques</td></tr>
+</table>
+<p class="legende">Tableau 5 – Accélération = temps(1) / temps(N) ; efficacité = accélération / N ;
+maximum possible = 10 / ⌈10 / N⌉. « Identiques » : les 10 fichiers sont identiques à ceux de la version
+séquentielle. Source : <code>resultats/c2_speedup.txt</code>.</p>
+
+<figure>
+<p class="cles">
+<span class="item"><svg class="cle" width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="#257de0"/></svg>mesurée</span>
+<span class="item"><svg class="cle" width="18" height="12" viewBox="0 0 18 12"><line x1="1" y1="6" x2="17" y2="6" stroke="#707070" stroke-width="2" stroke-linecap="round"/></svg>maximum possible avec 10 réplicats de même durée</span>
+<span class="item"><svg class="cle" width="18" height="12" viewBox="0 0 18 12"><line x1="1" y1="6" x2="17" y2="6" stroke="#b0b0b0" stroke-width="2" stroke-linecap="round"/></svg>idéale</span>
+</p>
+<svg viewBox="0 0 540 322" width="100%" role="img" aria-labelledby="f1t" xmlns="http://www.w3.org/2000/svg">
+<title id="f1t">Accélération mesurée, idéale et maximale selon le nombre de processus simultanés</title>
+<line x1="56.0" y1="228.8" x2="470.0" y2="228.8" stroke="var(--grille)" stroke-width="1"/>
+<line x1="56.0" y1="177.6" x2="470.0" y2="177.6" stroke="var(--grille)" stroke-width="1"/>
+<line x1="56.0" y1="126.4" x2="470.0" y2="126.4" stroke="var(--grille)" stroke-width="1"/>
+<line x1="56.0" y1="75.2" x2="470.0" y2="75.2" stroke="var(--grille)" stroke-width="1"/>
+<line x1="56.0" y1="24.0" x2="470.0" y2="24.0" stroke="var(--grille)" stroke-width="1"/>
+<line x1="56.0" y1="280.0" x2="470.0" y2="280.0" stroke="var(--axe)" stroke-width="1"/>
+<text x="49.0" y="283.5" class="tick" text-anchor="end">0</text>
+<text x="49.0" y="232.3" class="tick" text-anchor="end">2</text>
+<text x="49.0" y="181.1" class="tick" text-anchor="end">4</text>
+<text x="49.0" y="129.9" class="tick" text-anchor="end">6</text>
+<text x="49.0" y="78.7" class="tick" text-anchor="end">8</text>
+<text x="49.0" y="27.5" class="tick" text-anchor="end">10</text>
+<line x1="97.4" y1="280.0" x2="97.4" y2="284.0" stroke="var(--axe)" stroke-width="1"/>
+<text x="97.4" y="296.0" class="tick" text-anchor="middle">1</text>
+<line x1="138.8" y1="280.0" x2="138.8" y2="284.0" stroke="var(--axe)" stroke-width="1"/>
+<text x="138.8" y="296.0" class="tick" text-anchor="middle">2</text>
+<line x1="221.6" y1="280.0" x2="221.6" y2="284.0" stroke="var(--axe)" stroke-width="1"/>
+<text x="221.6" y="296.0" class="tick" text-anchor="middle">4</text>
+<line x1="387.2" y1="280.0" x2="387.2" y2="284.0" stroke="var(--axe)" stroke-width="1"/>
+<text x="387.2" y="296.0" class="tick" text-anchor="middle">8</text>
+<line x1="470.0" y1="280.0" x2="470.0" y2="284.0" stroke="var(--axe)" stroke-width="1"/>
+<text x="470.0" y="296.0" class="tick" text-anchor="middle">10</text>
+<text x="263.0" y="314.0" class="axe" text-anchor="middle">Nombre de processus lancés en même temps (N)</text>
+<text x="16.0" y="14.0" class="axe" text-anchor="start">Accélération = temps(1) / temps(N)</text>
+<line x1="97.4" y1="254.4" x2="470.0" y2="24.0" stroke="var(--ideal)" stroke-width="2" stroke-linecap="round"/>
+<text x="336.8" y="96.8" class="etiq" text-anchor="end">idéale : N</text>
+<polyline points="97.4,254.4 138.8,228.8 180.2,216.0 221.6,194.7 263.0,152.0 304.4,152.0 345.8,152.0 387.2,152.0 428.6,152.0 470.0,24.0" fill="none" stroke="var(--limite)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="308.5" y="145.0" class="etiq" text-anchor="start">maximum : 10 / ⌈10 / N⌉</text>
+<circle cx="97.4" cy="254.4" r="6" fill="var(--surface)"/>
+<circle cx="97.4" cy="254.4" r="4" fill="var(--serie-1)"><title>N = 1 : accélération 1,00 (62,40 s)</title></circle>
+<circle cx="97.4" cy="254.4" r="12" fill="transparent"><title>N = 1 : accélération 1,00 (62,40 s)</title></circle>
+<circle cx="138.8" cy="229.6" r="6" fill="var(--surface)"/>
+<circle cx="138.8" cy="229.6" r="4" fill="var(--serie-1)"><title>N = 2 : accélération 1,97 (31,72 s)</title></circle>
+<circle cx="138.8" cy="229.6" r="12" fill="transparent"><title>N = 2 : accélération 1,97 (31,72 s)</title></circle>
+<circle cx="221.6" cy="197.3" r="6" fill="var(--surface)"/>
+<circle cx="221.6" cy="197.3" r="4" fill="var(--serie-1)"><title>N = 4 : accélération 3,23 (19,31 s)</title></circle>
+<circle cx="221.6" cy="197.3" r="12" fill="transparent"><title>N = 4 : accélération 3,23 (19,31 s)</title></circle>
+<circle cx="387.2" cy="157.4" r="6" fill="var(--surface)"/>
+<circle cx="387.2" cy="157.4" r="4" fill="var(--serie-1)"><title>N = 8 : accélération 4,79 (13,02 s)</title></circle>
+<circle cx="387.2" cy="157.4" r="12" fill="transparent"><title>N = 8 : accélération 4,79 (13,02 s)</title></circle>
+<circle cx="470.0" cy="60.4" r="6" fill="var(--surface)"/>
+<circle cx="470.0" cy="60.4" r="4" fill="var(--serie-1)"><title>N = 10 : accélération 8,58 (7,27 s)</title></circle>
+<circle cx="470.0" cy="60.4" r="12" fill="transparent"><title>N = 10 : accélération 8,58 (7,27 s)</title></circle>
+<text x="480.0" y="63.9" class="val" text-anchor="start">8,58</text>
+<text x="480.0" y="75.9" class="etiq" text-anchor="start">mesurée</text>
+</svg>
+</figure>
+<p class="legende">Figure 1 – Accélération mesurée pour les 10 réplicats de la sphère. Les valeurs sont celles
+du tableau 5.</p>
+
+<p><strong>Pourquoi l'efficacité tombe à 4 et 8 processus.</strong> Les 10 réplicats ont tous la même durée
+(environ 6,24&nbsp;s chacun). Avec N processus à la fois, <code>map.sh</code> les exécute en ⌈10 / N⌉
+paquets : avec 4 processus il faut 3 paquets (4 + 4 + 2) et pendant le dernier, 2 cœurs sur 4 ne font rien.
+L'accélération ne peut donc pas dépasser 10 / ⌈10 / N⌉ : 2 pour N = 2, 3,33 pour N = 4, 5 pour N = 8 et 10
+pour N = 10. Rapportées à ce maximum, les mesures atteignent 98&nbsp;%, 97&nbsp;% et 96&nbsp;% : la
+perte d'efficacité à 4 et 8 processus vient presque entièrement de ce découpage, pas de la machine. Répartir
+les réplicats autrement (une file d'attente au lieu de paquets fixes) ne changerait rien, puisqu'ils durent
+tous le même temps ; il faudrait des réplicats plus petits et plus nombreux, donc d'autres statuts.</p>
+
+<p><strong>Pourquoi 10 processus ne donnent pas tout à fait 10.</strong> Avec 10 processus, un seul paquet
+dure 7,27&nbsp;s, contre 6,24&nbsp;s pour un réplicat seul : chaque réplicat est ralenti d'environ
+17&nbsp;% quand les 10 tournent ensemble. Je vois trois explications possibles, que je n'ai pas
+mesurées séparément : le processeur n'a que 10 cœurs rapides, et le système peut placer une partie des
+processus sur les 4 cœurs économes ; le cache et la mémoire sont partagés ; la fréquence peut baisser quand
+tous les cœurs sont chargés. Le temps par paquet augmente déjà doucement de N = 1 à N = 8
+(6,24&nbsp;s, 6,34&nbsp;s, 6,44&nbsp;s, 6,51&nbsp;s), ce qui va dans le sens des deux dernières
+explications.</p>
+
+<p><strong>Coût du lancement des processus.</strong> Avec 1 processus, <code>map.sh</code> met 62,40&nbsp;s,
+contre 61,94&nbsp;s pour la version séquentielle dans un seul programme : lancer 10 processus et relire 10
+statuts ne coûte presque rien devant 6&nbsp;s de calcul par réplicat. Chaque temps du tableau 5 est une seule
+mesure ; sur les trois campagnes complètes que j'ai lancées, un même temps a varié de 2&nbsp;% au plus.</p>
+
+
+<h2>8. Trajet d'un neutron en 3D dans l'eau (partie C, question 3)</h2>
+
+<h3>8.1 Ce que je retiens des codes 1D et 2D</h3>
+
+<p>Le sujet prévient que les codes fournis utilisent de mauvais générateurs, une mauvaise initialisation, et
+que le second est mal présenté. Ma version 3D corrige ces trois points :</p>
+<ul>
+<li><strong>générateur</strong> : le Mersenne Twister de CLHEP, jamais <code>rand()</code> ;</li>
+<li><strong>initialisation</strong> : jamais avec l'heure, qui rend une exécution impossible à rejouer, mais
+toujours avec un statut archivé ;</li>
+<li><strong>présentation</strong> : guide de style, constantes nommées, une fonction par étape, un cartouche
+par fonction, aucune variable globale.</li>
+</ul>
+
+<h3>8.2 Le modèle</h3>
+
+<p>La plaque d'eau est infinie en y et en z et a une épaisseur <em>e</em> en x. Le neutron entre en
+(0, 0, 0) perpendiculairement à la plaque. Les sections efficaces macroscopiques sont celles de l'eau pour des
+neutrons thermiques : Σ<sub>a</sub> = 0,0222&nbsp;cm<sup>−1</sup> (absorption) et
+Σ<sub>s</sub> = 3,443&nbsp;cm<sup>−1</sup> (diffusion), donc Σ<sub>t</sub> = 3,4652&nbsp;cm<sup>−1</sup> et un
+libre parcours moyen de 0,29&nbsp;cm. Un trajet est une boucle (<code>src/neutron.cpp</code>) :</p>
+<ol>
+<li><strong>distance</strong> jusqu'à la prochaine collision, de loi exponentielle, obtenue par inversion :
+d = −ln(u) / Σ<sub>t</sub> (1 tirage) ;</li>
+<li><strong>sortie ?</strong> si x &lt; 0 le neutron est <em>réfléchi</em>, si x &gt; <em>e</em> il est
+<em>transmis</em>, et le trajet est terminé ;</li>
+<li><strong>collision</strong> : le neutron est <em>absorbé</em> avec la probabilité
+Σ<sub>a</sub> / Σ<sub>t</sub> = 0,64&nbsp;% (1 tirage) ;</li>
+<li><strong>sinon diffusion isotrope</strong> : nouvelle direction uniforme sur la sphère, avec
+cos θ = 2u − 1 et φ = 2πu′ (2 tirages), puis retour à l'étape 1.</li>
+</ol>
+<p>À l'étape 4, c'est cos θ qui est uniforme et non θ : un élément de surface de la sphère vaut
+sin θ dθ dφ, et tirer θ uniformément concentrerait les directions vers les pôles. Pour un neutron transmis, je
+relève aussi l'écart latéral √(y² + z²) au point de sortie : c'est une grandeur qui n'existe qu'en 3D.
+Contrairement à la sphère, le nombre de tirages d'un réplicat n'est pas connu à l'avance.</p>
+
+<h3>8.3 Utilisation d'une IA générative</h3>
+
+<p>Le sujet demande d'utiliser un outil d'IA générative pour cette question : j'ai utilisé Claude (Anthropic).
+Pour les neutrons, l'outil a fourni le modèle physique minimal ci-dessus, la façon de tirer une direction
+uniforme sur la sphère, les valeurs des sections efficaces, l'idée de valider le code sur un cas dont la
+solution exacte est connue, et une aide à l'écriture du code C++. Je l'ai aussi utilisé comme assistant pour
+le reste du TP (écriture et relecture du code et des scripts, mise en forme de ce rapport). Le code n'est pas
+accepté sur parole : il est validé par les tests de la section 8.4, et tous les résultats chiffrés viennent
+d'exécutions réelles sur ma machine, dont les sorties brutes sont dans <code>resultats/</code>.</p>
+
+<h3>8.4 Validation</h3>
+
+<p><code>src/testNeutron.cpp</code> affiche d'abord le trajet d'un neutron, puis fait deux vérifications :</p>
+<pre>Trajet d'un neutron dans 5.0 cm d'eau :
+   entree en (0.000, 0.000, 0.000), direction +x
+   collision 1 en (0.303, 0.000, 0.000) : diffusion
+   collision 2 en (0.473, -0.252, -0.040) : diffusion
+   ...
+   collision 7 en (0.617, -0.384, -0.121) : ABSORBE
+   7 collision(s), 26 nombres aleatoires utilises
+
+Validation (absorption seule, 1000000 neutrons) :
+   proportion transmise attendue exp(-1) = 0.367879
+   proportion transmise observee         = 0.367751
+   ecart = 0.000128 pour une tolerance de 0.001929 : OK
+Conservation dans l'eau : 793012 + 171783 + 35205 = 1000000 : OK</pre>
+<ul>
+<li><strong>Cas à solution exacte.</strong> Dans un milieu qui absorbe sans diffuser, la proportion transmise
+vaut exp(−Σ<sub>a</sub> <em>e</em>). Avec <em>e</em> = 1 / Σ<sub>a</sub>, on doit trouver exp(−1). L'écart
+observé est 15 fois plus petit que la tolérance (4 écarts-types).</li>
+<li><strong>Conservation.</strong> Réfléchis + absorbés + transmis = neutrons lancés.</li>
+<li><strong>Longueur de diffusion.</strong> Entre 5 et 10&nbsp;cm (tableau 6), la proportion transmise est
+divisée par 10,98. Cela correspond à une décroissance exponentielle de longueur
+5 / ln(10,98) = 2,09 ± 0,01&nbsp;cm. La théorie de la diffusion donne
+L = 1 / √(3 Σ<sub>a</sub> Σ<sub>t</sub>) = 2,08&nbsp;cm pour une diffusion isotrope. Cette troisième
+vérification teste ce que les deux premières ne testent pas : le tirage des directions et la géométrie en 3D.</li>
+</ul>
+
+<h3>8.5 Résultats</h3>
+
+<table class="large">
+<tr><th class="n">Épaisseur (cm)</th><th class="n">Réfléchis (%)</th><th class="n">Absorbés (%)</th><th class="n">Transmis (%)</th>
+    <th class="n">Collisions par neutron</th><th class="n">Écart latéral (cm)</th><th class="n">Tirages par neutron</th></tr>
+<tr><td class='n'>1</td><td class='n'>63,231&nbsp;±&nbsp;0,040</td><td class='n'>4,486&nbsp;±&nbsp;0,011</td><td class='n'>32,283&nbsp;±&nbsp;0,041</td><td class='n'>7,01&nbsp;±&nbsp;0,00</td><td class='n'>0,705&nbsp;±&nbsp;0,001</td><td class='n'>28,9</td></tr>
+<tr><td class='n'>2</td><td class='n'>74,406&nbsp;±&nbsp;0,032</td><td class='n'>9,056&nbsp;±&nbsp;0,022</td><td class='n'>16,538&nbsp;±&nbsp;0,019</td><td class='n'>14,16&nbsp;±&nbsp;0,01</td><td class='n'>1,466&nbsp;±&nbsp;0,002</td><td class='n'>57,4</td></tr>
+<tr><td class='n'>5</td><td class='n'>79,322&nbsp;±&nbsp;0,028</td><td class='n'>17,110&nbsp;±&nbsp;0,032</td><td class='n'>3,568&nbsp;±&nbsp;0,022</td><td class='n'>26,72&nbsp;±&nbsp;0,05</td><td class='n'>3,159&nbsp;±&nbsp;0,006</td><td class='n'>107,4</td></tr>
+<tr><td class='n'>10</td><td class='n'>79,591&nbsp;±&nbsp;0,031</td><td class='n'>20,084&nbsp;±&nbsp;0,032</td><td class='n'>0,3249&nbsp;±&nbsp;0,0032</td><td class='n'>31,35&nbsp;±&nbsp;0,07</td><td class='n'>5,052&nbsp;±&nbsp;0,035</td><td class='n'>125,8</td></tr>
+</table>
+<p class="legende">Tableau 6 – Moyenne ± demi-largeur de l'intervalle de confiance à 95&nbsp;% sur 10 réplicats
+de 10<sup>6</sup> neutrons. L'écart latéral est la distance moyenne à l'axe d'entrée des neutrons transmis.
+Source : <code>resultats/c3_epaisseur.txt</code>.</p>
+
+<figure>
+<svg viewBox="0 0 540 150" width="100%" role="img" aria-labelledby="f2t" xmlns="http://www.w3.org/2000/svg">
+<title id="f2t">Devenir des neutrons selon l'épaisseur de la plaque d'eau</title>
+<rect x="66.0" y="6" width="10" height="10" rx="2" fill="var(--serie-1)"/>
+<text x="81.0" y="15" class="etiq" text-anchor="start">réfléchis</text>
+<rect x="158.0" y="6" width="10" height="10" rx="2" fill="var(--serie-2)"/>
+<text x="173.0" y="15" class="etiq" text-anchor="start">absorbés</text>
+<rect x="250.0" y="6" width="10" height="10" rx="2" fill="var(--serie-3)"/>
+<text x="265.0" y="15" class="etiq" text-anchor="start">transmis</text>
+<line x1="166.0" y1="24" x2="166.0" y2="130" stroke="var(--grille)" stroke-width="1"/>
+<line x1="266.0" y1="24" x2="266.0" y2="130" stroke="var(--grille)" stroke-width="1"/>
+<line x1="366.0" y1="24" x2="366.0" y2="130" stroke="var(--grille)" stroke-width="1"/>
+<line x1="466.0" y1="24" x2="466.0" y2="130" stroke="var(--grille)" stroke-width="1"/>
+<text x="66.0" y="143" class="tick" text-anchor="middle">0&#160;%</text>
+<text x="166.0" y="143" class="tick" text-anchor="middle">25&#160;%</text>
+<text x="266.0" y="143" class="tick" text-anchor="middle">50&#160;%</text>
+<text x="366.0" y="143" class="tick" text-anchor="middle">75&#160;%</text>
+<text x="466.0" y="143" class="tick" text-anchor="middle">100&#160;%</text>
+<text x="58.0" y="41.5" class="tick" text-anchor="end">1 cm</text>
+<clipPath id="clip1"><path d="M66.0,30 h396.0 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-396.0 z"/></clipPath>
+<g clip-path="url(#clip1)">
+<rect x="66.00" y="30" width="250.92" height="16" fill="var(--serie-1)"><title>1 cm, réfléchis : 63,23 %</title></rect>
+<rect x="318.92" y="30" width="15.94" height="16" fill="var(--serie-2)"><title>1 cm, absorbés : 4,49 %</title></rect>
+<rect x="336.87" y="30" width="129.13" height="16" fill="var(--serie-3)"><title>1 cm, transmis : 32,28 %</title></rect>
+</g>
+<text x="191.5" y="41.2" class="dans" text-anchor="middle">63,2&#160;%</text>
+<text x="401.4" y="41.2" class="dans" text-anchor="middle">32,3&#160;%</text>
+<text x="58.0" y="67.5" class="tick" text-anchor="end">2 cm</text>
+<clipPath id="clip2"><path d="M66.0,56 h396.0 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-396.0 z"/></clipPath>
+<g clip-path="url(#clip2)">
+<rect x="66.00" y="56" width="295.62" height="16" fill="var(--serie-1)"><title>2 cm, réfléchis : 74,41 %</title></rect>
+<rect x="363.62" y="56" width="34.23" height="16" fill="var(--serie-2)"><title>2 cm, absorbés : 9,06 %</title></rect>
+<rect x="399.85" y="56" width="66.15" height="16" fill="var(--serie-3)"><title>2 cm, transmis : 16,54 %</title></rect>
+</g>
+<text x="213.8" y="67.2" class="dans" text-anchor="middle">74,4&#160;%</text>
+<text x="380.7" y="67.2" class="dans" text-anchor="middle">9,1&#160;%</text>
+<text x="432.9" y="67.2" class="dans" text-anchor="middle">16,5&#160;%</text>
+<text x="58.0" y="93.5" class="tick" text-anchor="end">5 cm</text>
+<clipPath id="clip5"><path d="M66.0,82 h396.0 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-396.0 z"/></clipPath>
+<g clip-path="url(#clip5)">
+<rect x="66.00" y="82" width="315.29" height="16" fill="var(--serie-1)"><title>5 cm, réfléchis : 79,32 %</title></rect>
+<rect x="383.29" y="82" width="66.44" height="16" fill="var(--serie-2)"><title>5 cm, absorbés : 17,11 %</title></rect>
+<rect x="451.73" y="82" width="14.27" height="16" fill="var(--serie-3)"><title>5 cm, transmis : 3,57 %</title></rect>
+</g>
+<text x="223.6" y="93.2" class="dans" text-anchor="middle">79,3&#160;%</text>
+<text x="416.5" y="93.2" class="dans" text-anchor="middle">17,1&#160;%</text>
+<text x="472.0" y="93.5" class="val" text-anchor="start">3,6&#160;%</text>
+<text x="58.0" y="119.5" class="tick" text-anchor="end">10 cm</text>
+<clipPath id="clip10"><path d="M66.0,108 h396.0 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-396.0 z"/></clipPath>
+<g clip-path="url(#clip10)">
+<rect x="66.00" y="108" width="316.37" height="16" fill="var(--serie-1)"><title>10 cm, réfléchis : 79,59 %</title></rect>
+<rect x="384.37" y="108" width="78.33" height="16" fill="var(--serie-2)"><title>10 cm, absorbés : 20,08 %</title></rect>
+<rect x="464.70" y="108" width="1.30" height="16" fill="var(--serie-3)"><title>10 cm, transmis : 0,32 %</title></rect>
+</g>
+<text x="224.2" y="119.2" class="dans" text-anchor="middle">79,6&#160;%</text>
+<text x="423.5" y="119.2" class="dans" text-anchor="middle">20,1&#160;%</text>
+<text x="472.0" y="119.5" class="val" text-anchor="start">0,3&#160;%</text>
+<line x1="66.0" y1="24" x2="66.0" y2="130" stroke="var(--axe)" stroke-width="1"/>
+</svg>
+</figure>
+<p class="legende">Figure 2 – Devenir des neutrons selon l'épaisseur de la plaque (valeurs du tableau 6).</p>
+
+<p>Dans 5&nbsp;cm d'eau, <strong>79,32 ± 0,03&nbsp;%</strong> des neutrons ressortent par la face d'entrée,
+<strong>17,11 ± 0,03&nbsp;%</strong> sont absorbés et <strong>3,57 ± 0,02&nbsp;%</strong> traversent, après
+27 collisions en moyenne. La réflexion plafonne vers 79,6&nbsp;% dès 5&nbsp;cm : épaissir la plaque augmente
+seulement l'absorption et fait chuter la transmission, divisée par 11 entre 5 et 10&nbsp;cm. Les mêmes 10 statuts
+servent pour toutes les épaisseurs.</p>
+<p><strong>Limites du modèle.</strong> La diffusion est isotrope dans le repère du laboratoire, alors que sur
+l'hydrogène elle est dirigée vers l'avant ; l'énergie du neutron est fixe (pas de ralentissement) ; les sections
+efficaces sont des constantes. Les proportions obtenues valent donc pour ce modèle simplifié et non pour de
+l'eau réelle.</p>
+
+<h3>8.6 Séquentiel, threads et processus</h3>
+
+<p>Trois versions exécutent les mêmes 10 réplicats de 10<sup>6</sup> neutrons dans 5&nbsp;cm d'eau :</p>
+<ul>
+<li><code>neutronRep … 1</code> : programme séquentiel qui « émule » le parallélisme. Les réplicats se suivent,
+mais chacun a déjà son propre flux et son propre statut ;</li>
+<li><code>neutronRep … T</code> : le même programme avec T threads C++ (<code>std::thread</code>) ;</li>
+<li><code>map.sh 10 neutron3D</code> : un processus par statut, comme pour la sphère.</li>
+</ul>
+
+<table>
+<tr><th>Version</th><th class="n">Temps réel (s)</th><th class="n">Accélération</th><th>Fichiers de résultats</th></tr>
+<tr><td>séquentiel (<code>neutronRep … 1</code>)</td><td class='n'>6,58</td><td class='n'>1,00</td><td>référence</td></tr>
+<tr><td>4 threads (<code>neutronRep … 4</code>)</td><td class='n'>2,02</td><td class='n'>3,26</td><td>identiques</td></tr>
+<tr><td>10 threads (<code>neutronRep … 10</code>)</td><td class='n'>0,70</td><td class='n'>9,35</td><td>identiques</td></tr>
+<tr><td>10 processus (<code>map.sh 10 neutron3D</code>)</td><td class='n'>0,73</td><td class='n'>8,98</td><td>identiques</td></tr>
+<tr><td>10 threads, seconde exécution (étude de l'épaisseur, 5 cm)</td><td class='n'>–</td><td class='n'>–</td><td>identiques</td></tr>
+</table>
+<p class="legende">Tableau 7 – Temps réel : le plus petit de 3 exécutions, car ces calculs durent environ
+une seconde et leur temps varie avec l'activité de la machine. Les fichiers sont comparés avec
+<code>diff -r</code> (<code>resultats/c3_diff.txt</code>).</p>
+
+<p>Avec 4 threads, l'accélération (3,26) reste sous le maximum 10 / 3 = 3,33, pour la même raison que
+pour la sphère : les threads qui ont 3 réplicats fixent la durée. Avec 10 threads ou 10 processus, chaque
+réplicat a son cœur et l'accélération atteint 9,35 et 8,98.</p>
+
+<p>Les fichiers sont identiques dans tous les cas, y compris avec 4 threads, où les threads ne reçoivent pas
+le même nombre de réplicats (3, 3, 2 et 2). Quatre choix de conception l'expliquent :</p>
+<ul>
+<li>chaque réplicat a sa propre structure <code>Flux</code> : aucun générateur n'est partagé ;</li>
+<li>les 10 flux sont construits avant le lancement des threads, car le constructeur de
+<code>MTwistEngine</code> modifie un compteur statique commun à tous les générateurs ;</li>
+<li>un thread n'écrit que dans les cases du tableau de bilans qui correspondent à ses réplicats ;</li>
+<li>l'affichage et la réduction se font après la fin de tous les threads, dans l'ordre des numéros.</li>
+</ul>
+<p><strong>Sécurité des flux.</strong> Le réplicat le plus gourmand (plaque de 10&nbsp;cm) tire
+126&nbsp;388&nbsp;589 nombres, soit 4,2&nbsp;% d'un bloc de 3 milliards : il n'y a pas de recouvrement
+(<code>resultats/c3_tirages.txt</code>).</p>
+
+<h2>9. Répétabilité et reproductibilité : bilan</h2>
+
+<h3>9.1 Ce qui est vérifié</h3>
+
+<p>Avec le vocabulaire du cours (définitions ACM de 2020), ce que j'ai vérifié est la
+<strong>répétabilité</strong> : même personne, même machine, mêmes programmes, résultats identiques avec une
+précision de 0, c'est-à-dire des fichiers identiques octet par octet.</p>
+<ul>
+<li>sphère : version séquentielle à un seul flux = 10 processus, quel que soit N (1, 2, 4, 8, 10) ;</li>
+<li>neutrons : séquentiel = 4 threads = 10 threads = 10 processus = seconde exécution à un autre moment ;</li>
+<li>statuts : un second calcul redonne les 10 mêmes fichiers.</li>
+</ul>
+<p>La <strong>reproductibilité</strong> (une autre équipe, avec mon artefact) n'est pas vérifiée : je n'ai
+utilisé qu'une machine, un système et un compilateur. Le dépôt contient ce qu'il faut pour essayer : le code,
+les scripts, les 10 statuts et les sorties brutes à comparer.</p>
+
+<h3>9.2 La méthode du cours, étape par étape</h3>
+
+<table class="large">
+<tr><th>Étape de la méthode</th><th>Dans ce TP</th></tr>
+<tr><td>1. Approche objet : chaque objet stochastique a son propre flux</td>
+    <td>structure <code>Flux</code> (<code>src/flux.h</code>) : un générateur, son statut et son compteur de tirages par réplicat</td></tr>
+<tr><td>2. Générateur moderne et statistiquement sûr</td>
+    <td>Mersenne Twister, classe <code>CLHEP::MTwistEngine</code></td></tr>
+<tr><td>3. Technique de parallélisation adaptée au générateur</td>
+    <td><em>sequence splitting</em> avec 10 statuts pré-calculés, et contrôle du nombre de tirages</td></tr>
+<tr><td>4. D'abord un programme séquentiel qui émule le parallélisme, avec des options de compilation
+    choisies pour la répétabilité</td>
+    <td><code>seqSphere</code> et <code>neutronRep … 1</code> servent de référence ;
+    <code>-O2 -ffp-contract=off</code></td></tr>
+<tr><td>5. Résultats externalisés, identifiés, réduits dans un ordre fixe</td>
+    <td>un fichier numéroté par réplicat ; <code>reduce.sh</code> les lit dans l'ordre des numéros</td></tr>
+</table>
+<p class="legende">Tableau 8 – Les cinq étapes de la méthode présentée en cours et leur application.</p>
+
+<h3>9.3 Les options de compilation changent-elles les résultats ?</h3>
+
+<p>Le script <code>scripts/essai_options.sh</code> recompile les programmes avec d'autres options, refait les
+10 réplicats de neutrons et le réplicat 01 de la sphère, puis compare avec les fichiers de référence :</p>
+<pre>options                  neutrons     sphere      temps sphere (s)
+-O2 -ffp-contract=off    identiques   identique   6.543
+-O2                      identiques   identique   6.474
+-O0 -ffp-contract=off    identiques   identique   18.827
+-O3 -ffp-contract=off    identiques   identique   6.556
+-O3 -ffast-math          identiques   identique   6.513</pre>
+<p>Sur ma machine, aucune de ces options ne change les résultats, même <code>-ffast-math</code>. Mon
+explication : un arrondi différent sur le dernier bit ne change un comptage que si un point tombe à moins
+d'un arrondi de la surface de la sphère, ou si un neutron passe à moins d'un arrondi d'une face de la plaque,
+ce qui est extrêmement rare ; et la suite des nombres aléatoires, produite par la bibliothèque déjà compilée,
+ne dépend pas de ces options. Cela ne prouve pas que ce serait vrai ailleurs. Je garde donc
+<code>-O2 -ffp-contract=off</code> : sans cette seconde option, clang a le droit de fusionner a × b + c en une
+seule instruction avec un seul arrondi, ce que tous les processeurs ne font pas. Côté temps, seul
+<code>-O0</code> se distingue (environ 2,9 fois plus lent) ; entre les quatre autres options, l'écart
+est de 1&nbsp;% pour une seule mesure chacune, ce qui ne suffit pas pour les départager. Une
+explication possible : une grande partie du temps est passée dans <code>flat()</code>, qui se trouve dans la
+bibliothèque CLHEP, compilée une fois pour toutes, et que ces options ne changent pas.</p>
+
+<h3>9.4 Limites et risques que je connais</h3>
+
+<ul>
+<li><strong>Bibliothèque mathématique.</strong> Le code des neutrons appelle <code>log</code>,
+<code>cos</code> et <code>sin</code>. La norme IEEE 754 impose l'arrondi correct pour les quatre opérations et
+la racine carrée, pas pour ces fonctions : sur un autre système, un dernier bit différent peut changer une
+trajectoire. Les proportions resteraient statistiquement équivalentes, mais pas identiques.</li>
+<li><strong>Version de CLHEP.</strong> L'état initial par défaut et le format des fichiers de statut sont
+ceux de la version 2.1.0.0.</li>
+<li><strong><em>Sequence splitting</em>.</strong> Les blocs ne se recouvrent pas, ce qui est vérifié par les
+compteurs, mais des corrélations à longue portée entre blocs restent possibles, comme le rappelle le
+sujet.</li>
+<li><strong>Mesures de temps.</strong> Une seule mesure par configuration pour la sphère et pour l'essai des
+options (le minimum de 3 pour les neutrons), sur un ordinateur personnel où d'autres applications étaient
+ouvertes.</li>
+</ul>
+
+<h2>10. Le « Dynamic Creator »</h2>
+
+<p>Le <em>sequence splitting</em> découpe la séquence d'<em>un</em> générateur. Le Dynamic Creator (DC) de
+Matsumoto et Nishimura fait l'inverse : il fabrique <em>plusieurs</em> générateurs Mersenne Twister
+différents. La page de Matsumoto donne cet exemple : pour 100 flux indépendants sur 100 machines, on appelle
+DC 100 fois avec les identifiants 0 à 99, et DC renvoie 100 jeux de paramètres différents (bibliothèque
+<code>dcmt</code>, version 0.6.2, fonctions <code>get_mt_parameter_id</code> et
+<code>get_mt_parameter_id_st</code>). Le cours précise le principe : l'identifiant est encodé dans le polynôme
+caractéristique du générateur, et des générateurs dont les polynômes caractéristiques sont premiers entre eux
+sont supposés indépendants.</p>
+
+<table class="large">
+<tr><th></th><th><em>Sequence splitting</em> (ce TP)</th><th>Dynamic Creator</th></tr>
+<tr><th>Principe</th><td>un générateur, une séquence découpée en blocs</td>
+    <td>un générateur différent par flux (paramétrisation)</td></tr>
+<tr><th>Préparation</th><td>pré-calcul des statuts : 54&nbsp;s ici, proportionnel au nombre de
+    blocs et à leur taille (ou saut direct, <em>jump ahead</em>)</td>
+    <td>recherche d'un jeu de paramètres par flux (durée non mesurée, je n'ai pas compilé <code>dcmt</code>)</td></tr>
+<tr><th>Risques</th><td>recouvrement si un flux dépasse son bloc ; corrélations à longue portée</td>
+    <td>indépendance supposée mais non démontrée ; les auteurs préviennent que le code « <span lang="en">is not
+    tested well yet</span> » : il faut tester les générateurs produits</td></tr>
+</table>
+<p class="legende">Tableau 9 – Comparaison des deux approches. Sources : page « Dynamic Creator Home Page » de
+M. Matsumoto ; Matsumoto et Nishimura, « Dynamic Creation of Pseudorandom Number Generators », MCQMC 1998,
+Springer, 2000 ; cours sur les flux aléatoires parallèles.</p>
+
+<h2>11. Conclusion</h2>
+
+<p>La chaîne complète fonctionne : installation de CLHEP, statuts pré-calculés, simulations séquentielles et
+parallèles, réduction des résultats. Le point que je retiens est qu'une simulation stochastique parallèle
+peut être aussi déterministe qu'un programme séquentiel, à condition de donner un flux à chaque réplicat et de
+ne rien partager : les fichiers sont alors identiques au bit près, que l'on utilise 1 ou 10 cœurs, des
+processus ou des threads.</p>
+<p>Si je poursuivais ce travail, je commencerais par relancer <code>make campagne</code> sur une machine Linux
+de l'ISIMA avec <code>g++</code>, pour comparer ses fichiers à ceux du dépôt : c'est le test de
+reproductibilité qui manque. Je remplacerais ensuite le pré-calcul des statuts par un saut direct dans la
+séquence, et la diffusion isotrope par un modèle plus réaliste pour l'hydrogène.</p>
+
+<h2>Annexe A – Refaire les expériences</h2>
+
+<p>Le fichier <code>README.md</code> du dépôt décrit chaque fichier source et chaque script, question par
+question. Les quatre commandes suivantes refont tout :</p>
+<pre>./install_clhep.sh chemin/vers/clhep-2.1.0.0.tgz   # questions 1 a 3 : installe CLHEP dans ~/CLHEP
+make                                               # compile les 8 programmes dans bin/
+make essai                                         # verification rapide de toute la chaine
+make campagne                                      # toutes les mesures du rapport, dans resultats/</pre>
+
+<h2>Annexe B – Où trouver chaque résultat</h2>
+
+<p>Tous les chiffres du rapport viennent des fichiers ci-dessous, écrits par <code>make campagne</code> dans
+le dossier <code>resultats/</code> (sauf mention contraire). Chaque fichier <code>neutronNN</code> contient une
+ligne : proportions de neutrons réfléchis, absorbés et transmis, collisions par neutron, écart latéral moyen
+(cm) et nombre de tirages du réplicat.</p>
+
+<table class="large">
+<tr><th>Dans le rapport</th><th>Fichiers</th></tr>
+<tr><td>Tableau 1 (environnement)</td><td><code>environnement.txt</code></td></tr>
+<tr><td>Section 2, tableau 2 (installation, temps de compilation)</td>
+    <td><code>install_clhep.log</code> (à la racine du dépôt)</td></tr>
+<tr><td>Section 3.1 (programme d'exemple)</td><td><code>q3_testRand.txt</code></td></tr>
+<tr><td>Tableau 3 (quatre lignes de compilation)</td><td><code>q3_compilation.txt</code></td></tr>
+<tr><td>Section 4 (<em>sequence splitting</em> à petite échelle)</td>
+    <td><code>q4_testSplitting.txt</code>, <code>q4_status/status1</code> à <code>status5</code></td></tr>
+<tr><td>Section 5 (les 10 statuts)</td>
+    <td><code>q5_genStatus.txt</code>, <code>q5_diff.txt</code> ; statuts dans <code>status/</code> (racine)</td></tr>
+<tr><td>Section 6, tableau 4 (sphère en séquentiel)</td>
+    <td><code>c1_seqSphere.txt</code>, <code>sphere_seq/approxS3D01</code> à <code>10</code></td></tr>
+<tr><td>Section 7, tableau 5 et figure 1 (parallèle, accélération)</td>
+    <td><code>c2_speedup.txt</code>, <code>c2_reduce.txt</code>, <code>c2_diff.txt</code>,
+    <code>sphere_par_1/</code> à <code>sphere_par_10/</code></td></tr>
+<tr><td>Section 8.4 (trace et validation du modèle de neutron)</td><td><code>c3_testNeutron.txt</code></td></tr>
+<tr><td>Tableau 6 et figure 2 (influence de l'épaisseur)</td>
+    <td><code>c3_epaisseur.txt</code>, <code>neutron_ep_1/</code>, <code>_2/</code>, <code>_5/</code>,
+    <code>_10/</code></td></tr>
+<tr><td>Tableau 7 (séquentiel, threads, processus)</td>
+    <td><code>c3_neutron_seq.txt</code>, <code>c3_neutron_threads4.txt</code>,
+    <code>c3_neutron_threads10.txt</code>, <code>c3_neutron_processus.txt</code>, <code>c3_reduce.txt</code>,
+    <code>c3_diff.txt</code>, dossiers <code>neutron_seq/</code>, <code>neutron_threads4/</code>,
+    <code>neutron_threads10/</code>, <code>neutron_proc/</code></td></tr>
+<tr><td>Section 8.6 (sécurité des flux)</td><td><code>c3_tirages.txt</code></td></tr>
+<tr><td>Section 9.3 (options de compilation)</td><td><code>c4_options.txt</code></td></tr>
+</table>
+<p class="legende">Tableau 10 – Correspondance entre le rapport et les sorties brutes de la campagne.</p>
+
+</body>
+</html>

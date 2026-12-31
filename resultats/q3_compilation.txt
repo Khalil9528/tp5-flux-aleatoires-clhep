@@ -1,0 +1,20 @@
+Bibliotheques installees :
+    libCLHEP-Random-2.1.0.0.a
+    libCLHEP-Random-2.1.0.0.dylib
+
+(1) g++ -o myExe testRand.cpp -I./include -L./lib -lCLHEP-Random-2.1.0.0
+    compilation : OK, executable de 57400 octets
+    dependances : bibliotheque dynamique de CLHEP
+    execution   : ECHEC (code 134)
+    execution avec DYLD_LIBRARY_PATH=./lib : OK
+(2) g++ -o myExe testRand.cpp -I./include -L./lib -lCLHEP-Random-2.1.0.0 -static
+    compilation : ECHEC
+       ld: library 'crt0.o' not found
+(3) g++ -o myExe testRand.cpp -I./include -L./lib ./lib/libCLHEP-Random-2.1.0.0.a
+    compilation : OK, executable de 407944 octets
+    dependances : CLHEP est dans l'executable (statique)
+    execution   : OK
+(4) g++ -o myExe testRand.cpp -I./include ./lib/libCLHEP-Random-2.1.0.0.a
+    compilation : OK, executable de 407944 octets
+    dependances : CLHEP est dans l'executable (statique)
+    execution   : OK

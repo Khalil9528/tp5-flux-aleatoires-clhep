@@ -1,0 +1,6 @@
+options                  neutrons     sphere      temps sphere (s)
+-O2 -ffp-contract=off    identiques   identique   6.543
+-O2                      identiques   identique   6.474
+-O0 -ffp-contract=off    identiques   identique   18.827
+-O3 -ffp-contract=off    identiques   identique   6.556
+-O3 -ffast-math          identiques   identique   6.513

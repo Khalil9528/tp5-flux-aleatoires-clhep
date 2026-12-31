@@ -1,0 +1,6 @@
+coeurs   temps (s)  acceleration  efficacite  resultats
+1        62.40      1.00          100 %       identiques a la reference
+2        31.72      1.97          98 %        identiques a la reference
+4        19.31      3.23          81 %        identiques a la reference
+8        13.02      4.79          60 %        identiques a la reference
+10       7.27       8.58          86 %        identiques a la reference

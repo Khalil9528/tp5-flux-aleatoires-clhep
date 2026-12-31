@@ -1,0 +1,3 @@
+Moyenne de 1000000 tirages          : 0.5001936759448
+Moyenne apres restoreStatus du statut : 0.5001936759448
+OK : les deux sequences sont identiques

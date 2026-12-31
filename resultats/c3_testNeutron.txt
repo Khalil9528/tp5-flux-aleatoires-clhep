@@ -1,0 +1,16 @@
+Trajet d'un neutron dans 5.0 cm d'eau :
+   entree en (0.000, 0.000, 0.000), direction +x
+   collision 1 en (0.303, 0.000, 0.000) : diffusion
+   collision 2 en (0.473, -0.252, -0.040) : diffusion
+   collision 3 en (0.774, -0.162, 0.002) : diffusion
+   collision 4 en (0.791, -0.213, 0.059) : diffusion
+   collision 5 en (0.785, -0.221, 0.050) : diffusion
+   collision 6 en (0.805, -0.210, 0.012) : diffusion
+   collision 7 en (0.617, -0.384, -0.121) : ABSORBE
+   7 collision(s), 26 nombres aleatoires utilises
+
+Validation (absorption seule, 1000000 neutrons) :
+   proportion transmise attendue exp(-1) = 0.367879
+   proportion transmise observee         = 0.367751
+   ecart = 0.000128 pour une tolerance de 0.001929 : OK
+Conservation dans l'eau : 793012 + 171783 + 35205 = 1000000 : OK

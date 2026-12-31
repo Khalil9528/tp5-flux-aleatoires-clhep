@@ -1,0 +1,1 @@
+Tirages maximum pour un replicat : 126388589 (bloc de 3000000000) : pas de recouvrement

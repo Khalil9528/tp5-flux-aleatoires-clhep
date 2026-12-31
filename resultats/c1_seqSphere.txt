@@ -1,0 +1,14 @@
+Replicat 01 : 4.188881568000   (3000000000 tirages depuis le debut)
+Replicat 02 : 4.188930768000   (6000000000 tirages depuis le debut)
+Replicat 03 : 4.188589736000   (9000000000 tirages depuis le debut)
+Replicat 04 : 4.188764744000   (12000000000 tirages depuis le debut)
+Replicat 05 : 4.188639280000   (15000000000 tirages depuis le debut)
+Replicat 06 : 4.188864936000   (18000000000 tirages depuis le debut)
+Replicat 07 : 4.188657472000   (21000000000 tirages depuis le debut)
+Replicat 08 : 4.188584080000   (24000000000 tirages depuis le debut)
+Replicat 09 : 4.188948568000   (27000000000 tirages depuis le debut)
+Replicat 10 : 4.188761632000   (30000000000 tirages depuis le debut)
+
+Volume exact (4 pi / 3) : 4.188790205
+Volume estime          : 4.188762278 +/- 0.000099889   IC 95 % = [4.188662389 ; 4.188862167]
+Temps reel : 61.943 s

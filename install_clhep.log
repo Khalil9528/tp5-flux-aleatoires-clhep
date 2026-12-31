@@ -1,0 +1,75 @@
+Installation de CLHEP (Random) - 2026-12-02 15:01
+Archive      : clhep-2.1.0.0.tgz
+Installation : /Users/benkhali.khalil/CLHEP
+Systeme      : Darwin 27.2.0 arm64
+Coeurs       : 14 logiques
+Compilateur  : Apple clang version 17.0.0 (clang-1700.0.13.5)
+
+Question 1 - AVANT installation, contenu de l'archive (Random) :
+        35147  Jun 16  2010  COPYING
+         7651  Jun 16  2010  COPYING.LESSER
+          224  Jul 23  2010  CVS
+        50315  Jul 23  2010  ChangeLog
+         4049  Jun 16  2010  INSTALL
+         2362  Apr 27  2005  Makefile.am
+        22344  Jul 23  2010  Makefile.in
+         2080  Jul 23  2010  Random
+         1510  Jun 16  2010  Random-config.in
+          151  Jun 16  2010  Random-deps.in
+        31538  Jul 23  2010  aclocal.m4
+          224  Jul 23  2010  autom4te.cache
+          320  Jul 23  2010  autotools
+          461  Apr 27  2005  bootstrap
+       155236  Jul 23  2010  configure
+        12214  Jul 23  2010  configure.ac
+          320  Jul 23  2010  doc
+        53578  Jul 15  2003  gaussQTables.cdat
+       142343  Jul 15  2003  gaussTables.cdat
+        24182  Jul 15  2003  poissonTables.cdat
+         1536  Jul 23  2010  src
+         1344  Jul 23  2010  test
+   en-tetes dans Random/Random : 58 fichiers .h, .hh, .icc
+   sources  dans Random/src    : 38 fichiers .cc
+
+Adaptations faites par le script :
+   configure lance aussi dans Units
+   configure lance aussi dans Utility
+   src/TripleRand.cc : 2 lignes corrigees
+
+Question 2 - make (sequentiel) :
+   temps reel 18.046 s ; utilisateur 14.795 s ; systeme 2.626 s
+Question 2 - make -j14 (parallele) :
+   temps reel 3.473 s ; utilisateur 21.819 s ; systeme 4.913 s
+
+Question 1 - APRES installation, contenu de /Users/benkhali.khalil/CLHEP :
+          160  Dec  2 15:02  bin
+           96  Dec  2 15:02  include
+          128  Dec  2 15:02  lib
+        46345  Dec  2 15:02  make_sequentiel.log
+           96  Dec  2 15:02  sources
+Contenu de /Users/benkhali.khalil/CLHEP/lib :
+      7728936  Dec  2 15:02  libCLHEP-Random-2.1.0.0.a
+       555216  Dec  2 15:02  libCLHEP-Random-2.1.0.0.dylib
+Contenu de /Users/benkhali.khalil/CLHEP/include/CLHEP :
+         1920  Dec  2 15:02  Random
+          224  Dec  2 15:02  Units
+          224  Dec  2 15:02  Utility
+   en-tetes dans include/CLHEP/Random : 58 fichiers
+
+Question 3 - ar -t libCLHEP-Random-2.1.0.0.a : 38 fichiers objets, dont
+   MTwistEngine.o
+
+Question 3 - tests fournis avec le paquet (make check) : reussis
+   PASS: testRandom.sh
+   PASS: testRandDists.sh
+   PASS: testSaveEngineStatus
+   PASS: testInstanceRestore
+   PASS: testSaveSharedEngines
+   PASS: testStaticStreamSave
+   PASS: testAnonymousEngineRestore
+   PASS: testVectorSave
+   PASS: testBug58950
+   PASS: testEngineCopy
+   PASS: testDistCopy
+   PASS: testRanecuSequence
+   All 12 tests passed

@@ -1,0 +1,13 @@
+Date         : 2026-12-02 19:14
+Mode         : complet
+Systeme      : Darwin 27.2.0 arm64
+Processeur   : Apple M4 Pro
+Coeurs       : 14 logiques (10 rapides + 4 economes)
+Compilateur  : Apple clang version 17.0.0 (clang-1700.0.13.5)
+CLHEP_DIR    : /Users/benkhali.khalil/CLHEP
+CLHEP_LIB    : CLHEP-Random-2.1.0.0
+CLHEP_LIBS   : /Users/benkhali.khalil/CLHEP/lib/libCLHEP-Random-2.1.0.0.a
+Options      : -std=c++11 -O2 -ffp-contract=off
+Taille bloc  : 3000000000 tirages entre deux statuts
+Sphere       : 1000000000 points par replicat
+Neutrons     : 1000000 neutrons par replicat

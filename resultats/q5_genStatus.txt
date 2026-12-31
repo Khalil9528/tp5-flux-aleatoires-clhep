@@ -1,0 +1,11 @@
+resultats/status_verif/Status01 : statut apres 0 tirages
+resultats/status_verif/Status02 : statut apres 3000000000 tirages
+resultats/status_verif/Status03 : statut apres 6000000000 tirages
+resultats/status_verif/Status04 : statut apres 9000000000 tirages
+resultats/status_verif/Status05 : statut apres 12000000000 tirages
+resultats/status_verif/Status06 : statut apres 15000000000 tirages
+resultats/status_verif/Status07 : statut apres 18000000000 tirages
+resultats/status_verif/Status08 : statut apres 21000000000 tirages
+resultats/status_verif/Status09 : statut apres 24000000000 tirages
+resultats/status_verif/Status10 : statut apres 27000000000 tirages
+Temps reel : 53.749 s
